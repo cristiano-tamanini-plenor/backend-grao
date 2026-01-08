@@ -1,0 +1,15 @@
+name: Deploy to EasyPanel
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Trigger EasyPanel Rebuild
+        run: curl -X POST "${{ secrets.EASYPANEL_DEPLOY_URL }}" --fail-with-body

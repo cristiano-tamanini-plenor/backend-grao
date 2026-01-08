@@ -1,0 +1,71 @@
+services:
+  server:
+    env_file:
+      - ./.env
+    build:
+      context: ../../
+      dockerfile: ./infra/dev/Dockerfile
+    entrypoint: "wait4x tcp postgres:5438 -- ./infra/dev/entrypoint.sh"
+    ports:
+      - ${BACKEND_PORT}:${BACKEND_PORT}
+    networks:
+      - app-network
+      - franquia-tsa
+    depends_on:
+      - postgres
+    volumes:
+      - ../../:/server
+
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17.7-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${BACKEND_DATABASE_USERNAME}
+      POSTGRES_PASSWORD: ${BACKEND_DATABASE_PASSWORD}
+      POSTGRES_DB: ${BACKEND_DATABASE_DATABASE}
+      PGPORT: 5438
+    ports:
+      - 127.0.0.1:${BACKEND_DATABASE_PORT}:5438
+    networks:
+      - app-network
+    volumes:
+      - ./database/backup.sql:/backup.sql
+      - ./database/entrypoint.sh:/docker-entrypoint-initdb.d/entrypoint.sh
+
+  pgadmin:
+    image: dpage/pgadmin4
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD}
+    ports:
+      - 127.0.0.1:${PGADMIN_PORT}:80
+    networks:
+      - app-network
+    depends_on:
+      - postgres
+  mailpit:
+    image: axllent/mailpit
+    container_name: mailpit
+    networks:
+      - app-network
+    restart: unless-stopped
+    ports:
+      - 8025:8025
+      - 1025:1025
+
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge
+  franquia-tsa:
+    external: true
+    name: franquia-tsa
